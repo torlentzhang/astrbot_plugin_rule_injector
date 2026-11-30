@@ -3,19 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>规则注入器</title>
+    <title data-i18n="app.title">规则注入器</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main class="page-shell">
       <header class="page-header">
         <div class="brand">
-          <h1>规则注入器</h1>
+          <h1 data-i18n="app.title">规则注入器</h1>
         </div>
         <div class="header-actions">
           <label class="profile-picker" for="profile-select">
-            <span class="profile-picker-label">配置文件</span>
-            <select id="profile-select" class="profile-select" aria-label="选择配置文件"></select>
+            <span class="profile-picker-label" data-i18n="app.profileLabel">配置文件</span>
+            <select id="profile-select" class="profile-select" aria-label="选择配置文件" data-i18n-aria="app.profileAria"></select>
           </label>
           <span id="status" class="status" role="status"></span>
         </div>
@@ -30,7 +30,7 @@
             data-tab="rules"
             aria-selected="true"
           >
-            规则配置
+            <span data-i18n="tabs.rules">规则配置</span>
           </button>
           <button
             type="button"
@@ -39,7 +39,7 @@
             data-tab="thoughts"
             aria-selected="false"
           >
-            自定义思维链
+            <span data-i18n="tabs.thoughts">自定义思维链</span>
           </button>
           <button
             type="button"
@@ -48,38 +48,33 @@
             data-tab="examples"
             aria-selected="false"
           >
-            示例与预览
+            <span data-i18n="tabs.examples">示例与预览</span>
           </button>
         </nav>
 
         <div class="toolbar-actions" data-for="rules">
           <button id="add" type="button" class="btn-secondary">
-            + 新增规则
+            <span data-i18n="actions.addRule">+ 新增规则</span>
           </button>
-          <button id="save" type="button" class="btn-primary">保存</button>
+          <button id="save" type="button" class="btn-primary"><span data-i18n="common.save">保存</span></button>
         </div>
 
         <div class="toolbar-actions" data-for="thoughts" hidden>
           <button id="add-thought" type="button" class="btn-secondary">
-            + 新增思维链
+            <span data-i18n="actions.addThought">+ 新增思维链</span>
           </button>
           <button id="save-thoughts" type="button" class="btn-primary">
-            保存
+            <span data-i18n="common.save">保存</span>
           </button>
         </div>
 
         <div class="toolbar-actions" data-for="examples" hidden>
-          <button id="save-examples" type="button" class="btn-primary">保存</button>
+          <button id="save-examples" type="button" class="btn-primary"><span data-i18n="common.save">保存</span></button>
         </div>
       </div>
 
       <!-- 规则配置 -->
       <section class="tab-panel is-active" data-panel="rules" role="tabpanel">
-        <p class="footnote footnote-top">
-          点击任意一行可以查看和编辑详细内容。按列表顺序从上到下拼接追加到末尾。
-          内容为空的规则会被忽略。保存后立即生效，无需重启。
-        </p>
-
         <div id="rule-list" class="rule-list"></div>
 
         <div class="list-actions">
@@ -89,10 +84,6 @@
 
       <!-- 思维链 -->
       <section class="tab-panel" data-panel="thoughts" role="tabpanel">
-        <p class="footnote footnote-top">
-          点击任意一行编辑；每条链只写「怎么想」，标签和格式由插件拼好。保存后立即生效。
-        </p>
-
         <div id="thought-list" class="rule-list"></div>
 
         <div class="list-actions">
@@ -102,39 +93,33 @@
 
       <!-- 示例与预览 -->
       <section class="tab-panel" data-panel="examples" role="tabpanel">
-        <p class="footnote footnote-top">
-          一处填写示例输入、回复与每段念头；预览按当前填写内容生成，不会改动已保存配置。
-        </p>
-
         <div class="example-card">
           <div class="example-card-head">
-            <h2 class="example-card-title">示例场景</h2>
+            <h2 class="example-card-title" data-i18n="examples.title">示例场景</h2>
           </div>
           <div class="example-fields">
             <div class="field-col">
-              <label class="field-label" for="example-user">示例输入</label>
-              <input type="text" id="example-user" class="text-input" maxlength="500" placeholder="用户说的话，例如：没事叫叫你" />
-              <span class="field-hint">留空沿用内置示例「在吗」。</span>
+              <label class="field-label" for="example-user" data-i18n="examples.userLabel">示例输入</label>
+              <input type="text" id="example-user" class="text-input" maxlength="500" placeholder="用户说的话，例如：没事叫叫你" data-i18n-placeholder="examples.userPlaceholder" />
+              <span class="field-hint" data-i18n="examples.userHint">留空沿用内置示例「在吗」。</span>
             </div>
             <div class="field-col">
-              <label class="field-label" for="example-reply">示例回复</label>
-              <textarea id="example-reply" class="text-area text-area-short" maxlength="500" spellcheck="false" placeholder="角色最终说的话，例如：你是有多闲。说吧，干嘛。"></textarea>
-              <span class="field-hint">留空沿用内置示例「嗯？怎么了」。</span>
+              <label class="field-label" for="example-reply" data-i18n="examples.replyLabel">示例回复</label>
+              <textarea id="example-reply" class="text-area text-area-short" maxlength="500" spellcheck="false" placeholder="角色最终说的话，例如：你是有多闲。说吧，干嘛。" data-i18n-placeholder="examples.replyPlaceholder"></textarea>
+              <span class="field-hint" data-i18n="examples.replyHint">留空沿用内置示例「嗯？怎么了」。</span>
             </div>
           </div>
         </div>
 
         <div class="example-card">
           <div class="example-card-head">
-            <h2 class="example-card-title">各段示例念头</h2>
-            <span class="example-card-hint">按启用的思维链顺序排列</span>
+            <h2 class="example-card-title" data-i18n="examples.thoughtsTitle">各段示例念头</h2>
           </div>
           <div id="example-thoughts" class="example-thoughts"></div>
-          <span class="field-hint">每段留空时复用该链的规则内容。只用于注入示例，不会发给用户。</span>
         </div>
 
         <div class="preview-actions">
-          <button id="preview-btn" type="button" class="btn-secondary">预览最终提示词</button>
+          <button id="preview-btn" type="button" class="btn-secondary" data-i18n="preview.open">预览最终提示词</button>
         </div>
       </section>
     </main>
@@ -143,37 +128,37 @@
     <div class="drawer-overlay" id="drawer-overlay"></div>
     <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-hidden="true">
       <header class="drawer-head">
-        <h2 id="drawer-title">编辑规则</h2>
-        <button type="button" class="drawer-close" id="drawer-close" aria-label="关闭">×</button>
+        <h2 id="drawer-title" data-i18n="rule.drawerTitle">编辑规则</h2>
+        <button type="button" class="drawer-close" id="drawer-close" aria-label="关闭" data-i18n-aria="common.close">×</button>
       </header>
 
       <div class="drawer-body">
         <label class="field-col">
-          <span class="field-label">名称</span>
-          <input type="text" id="d-name" class="text-input" maxlength="60" placeholder="给这条规则起个名字" />
+          <span class="field-label" data-i18n="common.name">名称</span>
+          <input type="text" id="d-name" class="text-input" maxlength="60" placeholder="给这条规则起个名字" data-i18n-placeholder="rule.namePlaceholder" />
         </label>
 
         <label class="field-col">
-          <span class="field-label">生效范围</span>
+          <span class="field-label" data-i18n="rule.scopeLabel">生效范围</span>
           <select id="d-scope" class="text-input">
-            <option value="all">通用（群聊 + 私聊）</option>
-            <option value="group">仅群聊</option>
-            <option value="private">仅私聊</option>
+            <option value="all" data-i18n="rule.scopeAllOption">通用（群聊 + 私聊）</option>
+            <option value="group" data-i18n="common.scopeGroup">仅群聊</option>
+            <option value="private" data-i18n="common.scopePrivate">仅私聊</option>
           </select>
         </label>
 
         <div class="field-col field-grow">
           <div class="field-head">
-            <span class="field-label">规则内容</span>
-            <span class="chars" id="d-chars">0 字</span>
+            <span class="field-label" data-i18n="common.contentLabel">规则内容</span>
+            <span class="chars" id="d-chars" data-i18n="common.chars" data-i18n-arg="0">0 字</span>
           </div>
-          <textarea id="d-content" class="text-area" spellcheck="false" placeholder="规则正文，原样注入系统提示词"></textarea>
+          <textarea id="d-content" class="text-area" spellcheck="false" placeholder="规则正文，原样注入系统提示词" data-i18n-placeholder="rule.contentPlaceholder"></textarea>
         </div>
       </div>
 
       <footer class="drawer-foot">
-        <button type="button" class="btn-danger" id="d-delete">删除这条规则</button>
-        <button type="button" class="btn-primary" id="d-done">保存</button>
+        <button type="button" class="btn-danger" id="d-delete" data-i18n="rule.deleteLabel">删除这条规则</button>
+        <button type="button" class="btn-primary" id="d-done" data-i18n="common.save">保存</button>
       </footer>
     </aside>
 
@@ -181,38 +166,37 @@
     <div class="drawer-overlay" id="tdrawer-overlay"></div>
     <aside class="drawer" id="tdrawer" role="dialog" aria-modal="true" aria-hidden="true">
       <header class="drawer-head">
-        <h2 id="tdrawer-title">编辑思维链</h2>
-        <button type="button" class="drawer-close" id="tdrawer-close" aria-label="关闭">×</button>
+        <h2 id="tdrawer-title" data-i18n="thought.drawerTitle">编辑思维链</h2>
+        <button type="button" class="drawer-close" id="tdrawer-close" aria-label="关闭" data-i18n-aria="common.close">×</button>
       </header>
 
       <div class="drawer-body">
         <label class="field-col">
-          <span class="field-label">名称</span>
-          <input type="text" id="t-name" class="text-input" maxlength="60" placeholder="给这条思维链起个名字" />
+          <span class="field-label" data-i18n="common.name">名称</span>
+          <input type="text" id="t-name" class="text-input" maxlength="60" placeholder="给这条思维链起个名字" data-i18n-placeholder="thought.namePlaceholder" />
         </label>
 
         <label class="field-col">
           <div class="field-head">
-            <span class="field-label">关键词</span>
+            <span class="field-label" data-i18n="thought.keywordLabel">关键词</span>
             <span class="chars">剥离 <code>&lt;关键词&gt;…&lt;/关键词&gt;</code></span>
           </div>
-          <input type="text" id="t-keyword" class="text-input" maxlength="12" placeholder="例如：思维链" />
-          <span class="field-hint">不要用 think，会导致只有首轮生效。</span>
+          <input type="text" id="t-keyword" class="text-input" maxlength="12" placeholder="例如：思维链" data-i18n-placeholder="thought.keywordPlaceholder" />
         </label>
 
         <div class="field-col field-grow">
           <div class="field-head">
-            <span class="field-label">规则内容</span>
-            <span class="chars" id="t-chars">0 字</span>
+            <span class="field-label" data-i18n="common.contentLabel">规则内容</span>
+            <span class="chars" id="t-chars" data-i18n="common.chars" data-i18n-arg="0">0 字</span>
           </div>
-          <textarea id="t-content" class="text-area" spellcheck="false" placeholder="告诉模型怎么用这个标记写内心话"></textarea>
+          <textarea id="t-content" class="text-area" spellcheck="false" placeholder="告诉模型怎么用这个标记写内心话" data-i18n-placeholder="thought.contentPlaceholder"></textarea>
         </div>
 
       </div>
 
       <footer class="drawer-foot">
-        <button type="button" class="btn-danger" id="t-delete">删除这条思维链</button>
-        <button type="button" class="btn-primary" id="t-done">保存</button>
+        <button type="button" class="btn-danger" id="t-delete" data-i18n="thought.deleteLabel">删除这条思维链</button>
+        <button type="button" class="btn-primary" id="t-done" data-i18n="common.save">保存</button>
       </footer>
     </aside>
 
@@ -221,8 +205,8 @@
       <div class="confirm-box" role="alertdialog" aria-modal="true">
         <p class="confirm-text" id="confirm-text"></p>
         <div class="confirm-actions">
-          <button type="button" class="btn-secondary" id="confirm-cancel">取消</button>
-          <button type="button" class="btn-danger-solid" id="confirm-ok">删除</button>
+          <button type="button" class="btn-secondary" id="confirm-cancel" data-i18n="common.cancel">取消</button>
+          <button type="button" class="btn-danger-solid" id="confirm-ok" data-i18n="common.delete">删除</button>
         </div>
       </div>
     </div>
@@ -230,19 +214,18 @@
     <!-- 提示词预览 -->
     <dialog id="preview-dialog" class="preview-dialog" aria-labelledby="preview-title">
       <header class="preview-head">
-        <h2 id="preview-title">提示词预览</h2>
-        <button type="button" class="drawer-close" id="preview-close" aria-label="关闭">×</button>
+        <h2 id="preview-title" data-i18n="preview.title">提示词预览</h2>
+        <button type="button" class="drawer-close" id="preview-close" aria-label="关闭" data-i18n-aria="common.close">×</button>
       </header>
       <div class="preview-scene">
-        <span class="field-label">场景</span>
-        <label class="radio-label"><input type="radio" name="preview-scene" value="group" checked /> 群聊</label>
-        <label class="radio-label"><input type="radio" name="preview-scene" value="private" /> 私聊</label>
-        <span class="field-hint">场景只影响「行为规则」的筛选；少样本两场景相同。</span>
+        <span class="field-label" data-i18n="preview.sceneLabel">场景</span>
+        <label class="radio-label"><input type="radio" name="preview-scene" value="group" checked /> <span data-i18n="common.sceneGroup">群聊</span></label>
+        <label class="radio-label"><input type="radio" name="preview-scene" value="private" /> <span data-i18n="common.scenePrivate">私聊</span></label>
       </div>
       <div id="preview-body" class="preview-body"></div>
       <footer class="preview-foot">
         <span id="preview-source" class="preview-source"></span>
-        <button type="button" class="btn-primary" id="preview-done">关闭</button>
+        <button type="button" class="btn-primary" id="preview-done" data-i18n="common.close">关闭</button>
       </footer>
     </dialog>
 

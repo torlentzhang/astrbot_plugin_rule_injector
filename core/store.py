@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""配置文件与配置桶的读写、旧数据迁移以及配置规整。
+"""配置文件与配置桶的读写、配置规整。
 
 这里的每个方法都是插件实例的 mixin 方法：``self.config`` / ``self.context``
 仍然是插件实例上的属性，因此调用方无需感知方法来自哪个模块。
@@ -14,6 +14,7 @@ from astrbot.api.web import request as web_request
 
 from .constants import (
     DEFAULT_PROFILE_KEY,
+    MAX_CONTENT_CHARS,
     MAX_EXAMPLE_REPLY_CHARS,
     MAX_EXAMPLE_THOUGHT_CHARS,
     MAX_EXAMPLE_USER_CHARS,
@@ -21,10 +22,10 @@ from .constants import (
     MAX_NAME_CHARS,
     MAX_RULES,
     MAX_THOUGHT_CHAINS,
-    MIGRATED_KEY,
     PLUGIN_NAME,
     SCOPES,
 )
+from .i18n import t
 
 
 class StoreMixin:
@@ -77,22 +78,6 @@ class StoreMixin:
             unique.append(item)
         return unique
 
-    def _active_profile_key(self) -> str:
-        """当前被会话绑定的配置文件；没有绑定时用默认配置文件。仅用于旧数据迁移。"""
-        mgr = getattr(self.context, "astrbot_config_mgr", None)
-        if mgr is not None:
-            ucr = getattr(mgr, "ucr", None)
-            routes = getattr(ucr, "umop_to_conf_id", None) or {}
-            conf_id = next(iter(routes.values()), None)
-            if conf_id:
-                confs = getattr(mgr, "confs", None) or {}
-                conf = confs.get(conf_id)
-                if conf is not None:
-                    return self._key_of_path(getattr(conf, "config_path", ""))
-        return self._key_of_path(
-            getattr(self.context.get_config(), "config_path", "")
-        )
-
     def _profile_key_of(self, event: AstrMessageEvent) -> str:
         """按当前会话解析配置文件 key；注入与剥离共用这一处口径。"""
         umo = getattr(event, "unified_msg_origin", "") or ""
@@ -106,34 +91,6 @@ class StoreMixin:
     def _bucket(self, profile_key: str) -> dict:
         bucket = self._all_profiles().get(profile_key)
         return bucket if isinstance(bucket, dict) else {}
-
-    def _migrate_legacy(self) -> None:
-        """把旧版顶层配置一次性迁到当前在用的配置文件桶。"""
-        if self.config.get(MIGRATED_KEY) is True:
-            return
-
-        legacy: dict = {}
-        for key in ("rules", "thought_chains", "thought_example"):
-            value = self.config.get(key)
-            if value is not None:
-                legacy[key] = value
-
-        profiles = dict(self._all_profiles())
-        if any(legacy.values()):
-            target = self._active_profile_key()
-            bucket = dict(profiles.get(target) or {})
-            for key, value in legacy.items():
-                bucket[key] = value
-            profiles[target] = bucket
-            logger.info(f"[{PLUGIN_NAME}] 旧配置已迁移到配置文件 {target}")
-
-        try:
-            self.config.save_config({"profiles": profiles, MIGRATED_KEY: True})
-        except Exception as exc:  # noqa: BLE001
-            logger.error(f"[{PLUGIN_NAME}] 配置迁移落盘失败: {exc}")
-            return
-        self.config["profiles"] = profiles
-        self.config[MIGRATED_KEY] = True
 
     def _write_bucket(self, profile_key: str, updates: dict) -> tuple[bool, str]:
         """写入指定配置文件桶并持久化。"""
@@ -194,7 +151,7 @@ class StoreMixin:
                 rules.append(
                     {
                         "id": str(item.get("id") or self._new_id()),
-                        "name": str(item.get("name") or "未命名规则")[:MAX_NAME_CHARS],
+                        "name": str(item.get("name") or t("rule.unnamed"))[:MAX_NAME_CHARS],
                         "enabled": bool(item.get("enabled", True)),
                         "scope": scope,
                         "content": content,
@@ -223,34 +180,37 @@ class StoreMixin:
             ),
         }
 
+    def _chain_item(self, item: object) -> tuple[dict | None, str]:
+        """校验并构造一条思维链；错误原因由调用方决定如何呈现。"""
+        if not isinstance(item, dict):
+            return None, t("error.reason.notObject")
+        content = item.get("content")
+        if not isinstance(content, str):
+            return None, t("error.reason.contentNotString")
+        if len(content) > MAX_CONTENT_CHARS:
+            return None, t("error.reason.contentTooLong", MAX_CONTENT_CHARS)
+        keyword = self._clean_keyword(item.get("keyword"))
+        if not keyword:
+            return None, t("error.reason.missingKeyword")
+        return {
+            "id": str(item.get("id") or "").strip() or self._new_id(),
+            "name": str(item.get("name") or "").strip()[:MAX_NAME_CHARS] or keyword,
+            "keyword": keyword,
+            "enabled": bool(item.get("enabled", True)),
+            "content": content,
+            "example_thought": self._clean_example(
+                item.get("example_thought"), MAX_EXAMPLE_THOUGHT_CHARS
+            ),
+        }, ""
+
     def _normalize_chains(self, raw: object) -> list[dict]:
         """规整思维链列表，配置读取与预览草稿共用同一套口径。"""
         chains: list[dict] = []
-
         if isinstance(raw, list):
             for item in raw:
-                if not isinstance(item, dict):
-                    continue
-                content = item.get("content")
-                if not isinstance(content, str):
-                    continue
-                keyword = self._clean_keyword(item.get("keyword"))
-                if not keyword:
-                    continue
-                example = self._clean_example(
-                    item.get("example_thought"), MAX_EXAMPLE_THOUGHT_CHARS
-                )
-                chains.append(
-                    {
-                        "id": str(item.get("id") or self._new_id()),
-                        "name": str(item.get("name") or keyword)[:MAX_NAME_CHARS],
-                        "keyword": keyword,
-                        "enabled": bool(item.get("enabled", True)),
-                        "content": content,
-                        "example_thought": example,
-                    }
-                )
-
+                chain, _ = self._chain_item(item)
+                if chain is not None:
+                    chains.append(chain)
         return chains[:MAX_THOUGHT_CHAINS]
 
     @staticmethod

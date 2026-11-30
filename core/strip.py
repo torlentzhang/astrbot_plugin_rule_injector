@@ -7,6 +7,13 @@ import re
 class StripMixin:
     """负责从模型输出中剥离思考区的 mixin。"""
 
+    @staticmethod
+    def _clean_body(body: str) -> str:
+        """清理正文：去消息 id 前缀，把残留的 <回复/> 换成换行。"""
+        body = re.sub(r"^\s*<qq_message_id[^>]*>\s*", "", body)
+        body = re.sub(r"\s*<\s*回复\s*/?\s*>\s*", "\n", body, flags=re.IGNORECASE)
+        return body.strip()
+
     def _strip_thought_text(
         self, text: str, chains: list[dict]
     ) -> tuple[str, str | None]:
@@ -21,8 +28,7 @@ class StripMixin:
         # 工具调用后的那一轮可能只输出 <回复/>正文，没有思考段。
         lone = re.match(r"\s*<\s*回复\s*/?\s*>", text, re.IGNORECASE)
         if lone:
-            body = re.sub(r"^\s*<qq_message_id[^>]*>\s*", "", text[lone.end() :])
-            return body.strip(), "reply_only"
+            return self._clean_body(text[lone.end() :]), "reply_only"
 
         # 按配置顺序定位标签；自闭合 <kw/> 与旧开标签 <kw> 都认
         hits: list[tuple[int, int]] = []
@@ -43,18 +49,14 @@ class StripMixin:
         # 主路径：<回复/> 自闭合标记之后就是正文，兼容写成 <回复> 的情况
         reply = re.search(r"<\s*回复\s*/?\s*>", tail, re.IGNORECASE)
         if reply:
-            body = tail[reply.end() :]
-            body = re.sub(r"^\s*<qq_message_id[^>]*>\s*", "", body)
-            return body.strip(), "reply"
+            return self._clean_body(tail[reply.end() :]), "reply"
 
         # 兼容上一版：最后一个标签之后的「回复：」是正文起点
         marker = re.search(r"(?m)^\s*回复\s*[：:]\s*", tail) or re.search(
             r"回复\s*[：:]\s*", tail
         )
         if marker:
-            body = tail[marker.end() :]
-            body = re.sub(r"^\s*<qq_message_id[^>]*>\s*", "", body)
-            return body.strip(), "marker"
+            return self._clean_body(tail[marker.end() :]), "marker"
 
         # 兼容旧格式：成对或畸形闭标签仍能命中时直接剥掉
         out = text
@@ -67,12 +69,10 @@ class StripMixin:
             )
         if out != text:
             out = re.sub(r"^\s*回复\s*[：:]\s*", "", out)
-            return out.strip(), "closing"
+            return self._clean_body(out), "closing"
 
         # 兜底：末段第一个「其后不是换行」的换行符当边界
         boundary = re.search(r"\n(?=[^\n])", tail)
         if boundary is None:
             return "", "drop"
-        body = tail[boundary.end() :]
-        body = re.sub(r"^\s*<qq_message_id[^>]*>\s*", "", body)
-        return body.strip(), "fallback"
+        return self._clean_body(tail[boundary.end() :]), "fallback"

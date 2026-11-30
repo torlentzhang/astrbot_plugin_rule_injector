@@ -142,7 +142,6 @@ body {
   margin: 10px 0 0;
 }
 .list-counter { color: var(--muted); font-size: 12.5px; }
-.action-buttons { display: flex; gap: 8px; }
 
 .footnote { margin: 16px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
 
@@ -190,10 +189,6 @@ body {
   flex-shrink: 0;
 }
 
-.field-row {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 16px; cursor: pointer;
-}
 .field-col { display: flex; flex-direction: column; gap: 6px; }
 .field-grow { flex: 1; min-height: 240px; }
 
@@ -203,19 +198,6 @@ body {
   display: flex; align-items: baseline; justify-content: space-between;
 }
 .chars { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-
-.toggle {
-  appearance: none; width: 44px; height: 24px; border-radius: 12px;
-  background: #3a3d49; position: relative; cursor: pointer;
-  flex-shrink: 0; transition: background 0.2s;
-}
-.toggle::after {
-  content: ""; position: absolute; top: 3px; left: 3px;
-  width: 18px; height: 18px; border-radius: 50%; background: #fff;
-  transition: transform 0.2s;
-}
-.toggle:checked { background: var(--accent); }
-.toggle:checked::after { transform: translateX(20px); }
 
 .text-input {
   padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
@@ -330,11 +312,9 @@ body {
   gap: 14px; margin: 0 0 14px;
 }
 .example-card-title { margin: 0; font-size: 14.5px; font-weight: 600; }
-.example-card-hint { color: var(--muted); font-size: 12px; }
-/* 示例场景改单列：标签、输入、说明上下排布，避免两栏挤压 */
 .example-fields { display: grid; grid-template-columns: 1fr; gap: 18px; }
 
-/* 各段念头：keyword 标签 + 链名 + 输入框 + 回退说明 */
+/* 各段念头 */
 .example-thoughts { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 14px; }
 .example-thought-row {
   display: flex; flex-direction: column; gap: 8px;
@@ -406,7 +386,6 @@ body {
   background: var(--card); color: var(--text);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
 }
-/* 作者样式会盖掉 dialog 默认的 display:none，未打开时显式隐藏 */
 .preview-dialog:not([open]) { display: none; }
 .preview-dialog[open] { display: flex; flex-direction: column; }
 .preview-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }

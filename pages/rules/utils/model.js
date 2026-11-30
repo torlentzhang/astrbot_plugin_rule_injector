@@ -1,11 +1,13 @@
-/**
- * 两个列表的差异集中在这里。
- * 渲染、拖动、抽屉、保存都只认这份配置，不认具体是哪个列表。
- */
+/** 规则与思维链两个列表的配置差异。 */
 
 import { newId, sizeNode } from "./dom.js";
+import { t } from "./i18n.js";
 
-const SCOPE_LABEL = { group: "仅群聊", private: "仅私聊", all: "通用" };
+function scopeLabel(scope) {
+  return scope === "group" ? t("common.scopeGroup")
+    : scope === "private" ? t("common.scopePrivate")
+    : t("common.scopeAll");
+}
 
 function el(id) {
   return document.getElementById(id);
@@ -21,8 +23,8 @@ export const sections = {
     api: { save: "rule", remove: "rule/delete", bulk: "config", bulkKey: "rules" },
     maxKey: "max_rules",
     defaultMax: 10,
-    emptyHint: "还没有规则，点右上角「新增规则」开始。",
-    drawerTitle: "编辑规则",
+    emptyHint: () => t("rule.emptyHint"),
+    drawerTitle: () => t("rule.drawerTitle"),
     drawer: {
       root: el("drawer"),
       overlay: el("drawer-overlay"),
@@ -35,13 +37,13 @@ export const sections = {
       done: el("d-done"),
       del: el("d-delete"),
       close: el("drawer-close"),
-      deleteLabel: "删除这条规则",
+      deleteLabel: () => t("rule.deleteLabel"),
     },
-    rowName: (r) => r.name || "未命名规则",
+    rowName: (r) => r.name || t("rule.unnamed"),
     renderMeta(meta, item) {
       const tag = document.createElement("span");
       tag.className = "scope-tag " + (item.scope || "all");
-      tag.textContent = SCOPE_LABEL[item.scope] || "通用";
+      tag.textContent = scopeLabel(item.scope);
       meta.append(tag, sizeNode(item.content));
     },
     newItem: () => ({
@@ -63,7 +65,6 @@ export const sections = {
       user: el("example-user"),
       reply: el("example-reply"),
     },
-    // 「示例与预览」是 thoughts 的第二视图，数据与保存仍归 thoughts
     exampleView: {
       thoughtsEl: el("example-thoughts"),
       previewBtn: el("preview-btn"),
@@ -83,8 +84,8 @@ export const sections = {
     },
     maxKey: "max_thought_chains",
     defaultMax: 5,
-    emptyHint: "还没有思维链，点右上角「新增思维链」开始。",
-    drawerTitle: "编辑思维链",
+    emptyHint: () => t("thought.emptyHint"),
+    drawerTitle: () => t("thought.drawerTitle"),
     drawer: {
       root: el("tdrawer"),
       overlay: el("tdrawer-overlay"),
@@ -94,24 +95,22 @@ export const sections = {
       keyword: el("t-keyword"),
       content: el("t-content"),
       chars: el("t-chars"),
-      example: null,
-      exampleChars: null,
       done: el("t-done"),
       del: el("t-delete"),
       close: el("tdrawer-close"),
-      deleteLabel: "删除这条思维链",
+      deleteLabel: () => t("thought.deleteLabel"),
     },
-    rowName: (r) => r.name || r.keyword || "未命名思维链",
+    rowName: (r) => r.name || r.keyword || t("thought.unnamed"),
     renderMeta(meta, item) {
       const tag = document.createElement("span");
       tag.className = "scope-tag all";
-      tag.textContent = `关键词 ${item.keyword}`;
+      tag.textContent = t("thought.keywordTag", item.keyword);
       meta.append(tag, sizeNode(item.content));
     },
     newItem: ({ defaultThoughtRule } = {}) => ({
       id: newId(),
       name: "",
-      keyword: "思维链",
+      keyword: t("thought.defaultKeyword"),
       enabled: true,
       content: defaultThoughtRule || "",
       example_thought: "",

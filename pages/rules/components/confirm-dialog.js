@@ -1,5 +1,7 @@
 /** 确认框：全站唯一实现，调用方拿到 Promise<boolean>。 */
 
+import { t } from "../utils/i18n.js";
+
 const els = {
   confirmOverlay: document.getElementById("confirm-overlay"),
   confirmText: document.getElementById("confirm-text"),
@@ -7,10 +9,10 @@ const els = {
   confirmCancel: document.getElementById("confirm-cancel"),
 };
 
-export function askConfirm(message, okLabel = "删除") {
+export function askConfirm(message, okLabel = null) {
   return new Promise((resolve) => {
     els.confirmText.textContent = message;
-    els.confirmOk.textContent = okLabel;
+    els.confirmOk.textContent = okLabel || t("common.delete");
     els.confirmOverlay.hidden = false;
 
     const cleanup = (result) => {

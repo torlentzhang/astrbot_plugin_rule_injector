@@ -82,8 +82,6 @@ git clone <this-repo> astrbot_plugin_rule_injector
 
 `thought_chains` 存每条思维链的关键词、写法要求和示例念头，在「自定义思维链」页和「示例与预览」页分别编辑；`thought_example` 存一组示例场景的 `user`（用户提问）与 `reply`（最终回复），在「示例与预览」页填写。`user` 或 `reply` 留空时分别回退为「在吗」和「嗯？怎么了」。
 
-顶层原有的 `rules` / `thought_chains` / `thought_example` 是旧版格式，升级时会自动迁入当前在用的配置文件桶，迁移后不再读取，通常不用手改。
-
 ## 已知限制
 
 - **不能插入对话历史中间**：AstrBot 的 `system_prompt` 是整块字符串，只支持追加到末尾。SillyTavern 那种 `injection_depth` 的能力做不到。

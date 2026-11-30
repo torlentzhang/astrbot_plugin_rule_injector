@@ -1,12 +1,14 @@
 /** 抽屉的打开、关闭与字段同步。 */
 
 import { sections, state, maxOf } from "../utils/model.js";
+import { t } from "../utils/i18n.js";
+import { status } from "../utils/dom.js";
 import { renderList } from "./rule-list.js";
 
 /** 同步抽屉里的字数统计。 */
 export function syncChars(key) {
   const d = sections[key].drawer;
-  d.chars.textContent = `${d.content.value.length} 字`;
+  d.chars.textContent = t("common.chars", d.content.value.length);
 }
 
 /** 示例场景卡片：把配置写回输入框 / 读出输入值。 */
@@ -31,7 +33,7 @@ export function openDrawer(key, index) {
   if (!item) return;
 
   state.editing[key] = index;
-  d.title.textContent = item.name || sec.drawerTitle;
+  d.title.textContent = item.name || sec.drawerTitle();
   d.name.value = item.name || "";
   if (d.scope) d.scope.value = item.scope || "all";
   if (d.keyword) d.keyword.value = item.keyword || "";
@@ -67,11 +69,7 @@ export function addItem(key) {
   const sec = sections[key];
   const max = maxOf(key);
   if (sec.items.length >= max) {
-    document.dispatchEvent(
-      new CustomEvent("ui:status", {
-        detail: { text: `最多 ${max} 条`, kind: "err" },
-      }),
-    );
+    status(t("status.maxItems", max), "err");
     return;
   }
   sec.items.push(sec.newItem({ defaultThoughtRule: state.defaultThoughtRule }));

@@ -7,6 +7,7 @@
 from astrbot.api import logger
 from astrbot.api.web import request as web_request
 
+from ..core.i18n import t
 from ..core.constants import (
     DEFAULT_THOUGHT_RULE,
     MAX_CONTENT_CHARS,
@@ -18,6 +19,7 @@ from ..core.constants import (
     MAX_RULES,
     MAX_THOUGHT_CHAINS,
     PLUGIN_NAME,
+    RESERVED_KEYWORDS,
     SCOPES,
 )
 
@@ -35,7 +37,7 @@ class ApiHandlersMixin:
         """读取指定配置文件的配置。"""
         profile_key = self._profile_from_query()
         if not profile_key:
-            return {"ok": False, "error": "缺少 profile 参数"}
+            return {"ok": False, "error": t("error.missingProfile")}
         key, err = self._resolve_profile(profile_key)
         if err:
             return {"ok": False, "error": err}
@@ -67,7 +69,7 @@ class ApiHandlersMixin:
         """
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
@@ -75,14 +77,14 @@ class ApiHandlersMixin:
 
         scene = payload.get("scene")
         if scene not in ("group", "private"):
-            return {"ok": False, "error": "scene 必须是 group 或 private"}
+            return {"ok": False, "error": t("error.badScene")}
 
         snapshot = self._snapshot(key)
         source = "saved"
         draft = payload.get("draft")
         if draft is not None:
             if not isinstance(draft, dict):
-                return {"ok": False, "error": "draft 必须是 JSON 对象"}
+                return {"ok": False, "error": t("error.badDraft")}
             source = "draft"
             if "rules" in draft:
                 snapshot["rules"] = self._normalize_rules(draft["rules"])
@@ -109,7 +111,7 @@ class ApiHandlersMixin:
         """保存指定配置文件的规则配置，立即生效。"""
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
@@ -117,29 +119,29 @@ class ApiHandlersMixin:
 
         raw_rules = payload.get("rules")
         if not isinstance(raw_rules, list):
-            return {"ok": False, "error": "rules 必须是数组"}
+            return {"ok": False, "error": t("error.rulesNotArray")}
 
         if len(raw_rules) > MAX_RULES:
-            return {"ok": False, "error": f"规则最多 {MAX_RULES} 条"}
+            return {"ok": False, "error": t("error.rulesMax", MAX_RULES)}
 
         cleaned: list[dict] = []
         seen_ids: set[str] = set()
         for index, item in enumerate(raw_rules):
             if not isinstance(item, dict):
-                return {"ok": False, "error": f"第 {index + 1} 条规则格式不对"}
+                return {"ok": False, "error": t("error.ruleBadFormat", index + 1)}
 
             content = item.get("content")
             if not isinstance(content, str):
-                return {"ok": False, "error": f"第 {index + 1} 条规则内容必须是字符串"}
+                return {"ok": False, "error": t("error.ruleContentNotString", index + 1)}
             if len(content) > MAX_CONTENT_CHARS:
                 return {
                     "ok": False,
-                    "error": f"第 {index + 1} 条规则内容超过 {MAX_CONTENT_CHARS} 字符",
+                    "error": t("error.ruleContentTooLong", index + 1, MAX_CONTENT_CHARS),
                 }
             name = item.get("name")
             name = str(name).strip()[:MAX_NAME_CHARS] if name else ""
             if not name:
-                name = f"规则{index + 1}"
+                name = t("rule.defaultName", index + 1)
 
             scope = item.get("scope")
             if scope not in SCOPES:
@@ -162,7 +164,7 @@ class ApiHandlersMixin:
 
         ok, err = self._write_bucket(key, {"rules": cleaned})
         if not ok:
-            return {"ok": False, "error": f"保存失败: {err}"}
+            return {"ok": False, "error": t("error.saveFailed", err)}
 
         total = sum(len(r["content"]) for r in cleaned)
         logger.info(
@@ -181,7 +183,7 @@ class ApiHandlersMixin:
         """整体保存指定配置文件的思维链列表及示例场景（原子写入）。"""
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
@@ -189,74 +191,44 @@ class ApiHandlersMixin:
 
         raw = payload.get("thought_chains")
         if not isinstance(raw, list):
-            return {"ok": False, "error": "thought_chains 必须是数组"}
+            return {"ok": False, "error": t("error.chainsNotArray")}
 
         if len(raw) > MAX_THOUGHT_CHAINS:
-            return {"ok": False, "error": f"思维链最多 {MAX_THOUGHT_CHAINS} 条"}
+            return {"ok": False, "error": t("error.chainsMax", MAX_THOUGHT_CHAINS)}
 
         cleaned: list[dict] = []
         seen_ids: set[str] = set()
         seen_keywords: set[str] = set()
         for index, item in enumerate(raw):
-            if not isinstance(item, dict):
-                return {"ok": False, "error": f"第 {index + 1} 条思维链格式不对"}
+            chain, reason = self._chain_item(item)
+            if reason:
+                return {"ok": False, "error": t("error.chainBadIndex", index + 1, reason)}
 
-            content = item.get("content")
-            if not isinstance(content, str):
+            keyword = chain["keyword"]
+            if keyword.lower() in RESERVED_KEYWORDS:
                 return {
                     "ok": False,
-                    "error": f"第 {index + 1} 条思维链内容必须是字符串",
+                    "error": t("error.reservedKeyword"),
                 }
-            if len(content) > MAX_CONTENT_CHARS:
-                return {
-                    "ok": False,
-                    "error": f"第 {index + 1} 条思维链内容超过 {MAX_CONTENT_CHARS} 字符",
-                }
-            example = self._clean_example(
-                item.get("example_thought"), MAX_EXAMPLE_THOUGHT_CHARS
-            )
-            keyword = self._clean_keyword(item.get("keyword"))
-            if not keyword:
-                return {"ok": False, "error": f"第 {index + 1} 条思维链缺少关键词"}
             if keyword.lower() in seen_keywords:
-                return {"ok": False, "error": f"关键词「{keyword}」重复"}
+                return {"ok": False, "error": t("error.duplicateKeyword", keyword)}
             seen_keywords.add(keyword.lower())
 
-            name = str(item.get("name") or "").strip()[:MAX_NAME_CHARS] or keyword
-
-            chain_id = str(item.get("id") or "").strip()
-            if not chain_id or chain_id in seen_ids:
-                chain_id = self._new_id()
-            seen_ids.add(chain_id)
-
-            cleaned.append(
-                {
-                    "id": chain_id,
-                    "name": name,
-                    "keyword": keyword,
-                    "enabled": bool(item.get("enabled", True)),
-                    "content": content,
-                    "example_thought": example,
-                }
-            )
+            if chain["id"] in seen_ids:
+                chain["id"] = self._new_id()
+            seen_ids.add(chain["id"])
+            cleaned.append(chain)
 
         updates: dict = {"thought_chains": cleaned}
         if "thought_example" in payload:
             raw_example = payload["thought_example"]
             if not isinstance(raw_example, dict):
-                return {"ok": False, "error": "thought_example 必须是 JSON 对象"}
-            updates["thought_example"] = {
-                "user": self._clean_example(
-                    raw_example.get("user"), MAX_EXAMPLE_USER_CHARS
-                ),
-                "reply": self._clean_example(
-                    raw_example.get("reply"), MAX_EXAMPLE_REPLY_CHARS
-                ),
-            }
+                return {"ok": False, "error": t("error.badExample")}
+            updates["thought_example"] = self._normalize_thought_example(raw_example)
 
         ok, err = self._write_bucket(key, updates)
         if not ok:
-            return {"ok": False, "error": f"保存失败: {err}"}
+            return {"ok": False, "error": t("error.saveFailed", err)}
 
         logger.info(
             f"[{PLUGIN_NAME}] 思维链已保存（配置文件 {key}，{len(cleaned)} 条）"
@@ -274,7 +246,7 @@ class ApiHandlersMixin:
         """保存单条规则（新增或更新）。"""
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
@@ -282,10 +254,10 @@ class ApiHandlersMixin:
 
         content = payload.get("content")
         if not isinstance(content, str):
-            return {"ok": False, "error": "content 必须是字符串"}
+            return {"ok": False, "error": t("error.contentNotString")}
         if len(content) > MAX_CONTENT_CHARS:
-            return {"ok": False, "error": f"内容超过 {MAX_CONTENT_CHARS} 字符"}
-        name = str(payload.get("name") or "").strip()[:MAX_NAME_CHARS] or "未命名规则"
+            return {"ok": False, "error": t("error.contentTooLong", MAX_CONTENT_CHARS)}
+        name = str(payload.get("name") or "").strip()[:MAX_NAME_CHARS] or t("rule.unnamed")
         scope = payload.get("scope")
         if scope not in SCOPES:
             scope = "all"
@@ -306,7 +278,7 @@ class ApiHandlersMixin:
             existing["content"] = content
         else:
             if len(rules) >= MAX_RULES:
-                return {"ok": False, "error": f"最多 {MAX_RULES} 条规则"}
+                return {"ok": False, "error": t("error.rulesMaxAlt", MAX_RULES)}
             rule_id = rule_id or self._new_id()
             rules.append(
                 {
@@ -320,7 +292,7 @@ class ApiHandlersMixin:
 
         ok, err = self._write_rules(key, rules)
         if not ok:
-            return {"ok": False, "error": f"保存失败: {err}"}
+            return {"ok": False, "error": t("error.saveFailed", err)}
 
         logger.info(f"[{PLUGIN_NAME}] 已保存规则「{name}」（配置文件 {key}）")
         return {"ok": True, "profile": key, "id": rule_id, "rules": rules}
@@ -329,7 +301,7 @@ class ApiHandlersMixin:
         """删除单条规则。幂等：id 不存在时也算删除成功。"""
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
@@ -337,7 +309,7 @@ class ApiHandlersMixin:
 
         rule_id = str(payload.get("id") or "").strip()
         if not rule_id:
-            return {"ok": False, "error": "缺少 id"}
+            return {"ok": False, "error": t("error.missingId")}
 
         rules = self._load_rules(key)
         remaining = [r for r in rules if r["id"] != rule_id]
@@ -347,7 +319,7 @@ class ApiHandlersMixin:
 
         ok, err = self._write_rules(key, remaining)
         if not ok:
-            return {"ok": False, "error": f"删除失败: {err}"}
+            return {"ok": False, "error": t("error.deleteFailed", err)}
 
         logger.info(f"[{PLUGIN_NAME}] 已删除规则 {rule_id}（配置文件 {key}）")
         return {"ok": True, "profile": key, "rules": remaining}
@@ -358,69 +330,50 @@ class ApiHandlersMixin:
         """保存单条思维链（新增或更新）。"""
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
             return {"ok": False, "error": err}
 
-        content = payload.get("content")
-        if not isinstance(content, str):
-            return {"ok": False, "error": "content 必须是字符串"}
-        if len(content) > MAX_CONTENT_CHARS:
-            return {"ok": False, "error": f"内容超过 {MAX_CONTENT_CHARS} 字符"}
-        example = self._clean_example(
-            payload.get("example_thought"), MAX_EXAMPLE_THOUGHT_CHARS
-        )
-        keyword = self._clean_keyword(payload.get("keyword"))
-        if not keyword:
-            return {"ok": False, "error": "关键词不能为空"}
-        if keyword.lower() in ("think", "thinking"):
+        chain, reason = self._chain_item(payload)
+        if reason:
+            return {"ok": False, "error": reason}
+        keyword = chain["keyword"]
+        if keyword.lower() in RESERVED_KEYWORDS:
             return {
                 "ok": False,
-                "error": "关键词不能用 think，会导致只有首轮生效。",
+                "error": t("error.reservedKeyword"),
             }
 
-        name = str(payload.get("name") or "").strip()[:MAX_NAME_CHARS] or keyword
-
         chains = self._normalize_chains(self._bucket(key).get("thought_chains"))
-        chain_id = str(payload.get("id") or "").strip()
+        chain_id = chain["id"]
 
         existing = None
         if chain_id:
-            for chain in chains:
-                if chain["id"] == chain_id:
-                    existing = chain
+            for item in chains:
+                if item["id"] == chain_id:
+                    existing = item
                     break
 
         if existing is not None:
-            existing["name"] = name
+            existing["name"] = chain["name"]
             existing["keyword"] = keyword
-            existing["content"] = content
-            existing["example_thought"] = example
+            existing["content"] = chain["content"]
+            existing["example_thought"] = chain["example_thought"]
         else:
             if len(chains) >= MAX_THOUGHT_CHAINS:
-                return {"ok": False, "error": f"最多 {MAX_THOUGHT_CHAINS} 条思维链"}
+                return {"ok": False, "error": t("error.chainsMax", MAX_THOUGHT_CHAINS)}
             if any(c["keyword"].lower() == keyword.lower() for c in chains):
-                return {"ok": False, "error": f"关键词「{keyword}」已存在"}
-            chain_id = chain_id or self._new_id()
-            chains.append(
-                {
-                    "id": chain_id,
-                    "name": name,
-                    "keyword": keyword,
-                    "enabled": True,
-                    "content": content,
-                    "example_thought": example,
-                }
-            )
+                return {"ok": False, "error": t("error.keywordExists", keyword)}
+            chains.append(chain)
 
         ok, err = self._write_thought_chains(key, chains)
         if not ok:
-            return {"ok": False, "error": f"保存失败: {err}"}
+            return {"ok": False, "error": t("error.saveFailed", err)}
 
         logger.info(
-            f"[{PLUGIN_NAME}] 已保存思维链「{name}」（配置文件 {key}，关键词 {keyword}）"
+            f"[{PLUGIN_NAME}] 已保存思维链「{chain['name']}」（配置文件 {key}，关键词 {keyword}）"
         )
         return {"ok": True, "profile": key, "id": chain_id, "thought_chains": chains}
 
@@ -428,7 +381,7 @@ class ApiHandlersMixin:
         """删除单条思维链。幂等：id 不存在时也返回成功。"""
         payload = await web_request.json(default={})
         if not isinstance(payload, dict):
-            return {"ok": False, "error": "请求体必须是 JSON 对象"}
+            return {"ok": False, "error": t("error.bodyNotObject")}
 
         key, err = self._resolve_profile(payload.get("profile"))
         if err:
@@ -436,7 +389,7 @@ class ApiHandlersMixin:
 
         chain_id = str(payload.get("id") or "").strip()
         if not chain_id:
-            return {"ok": False, "error": "缺少 id"}
+            return {"ok": False, "error": t("error.missingId")}
 
         chains = self._normalize_chains(self._bucket(key).get("thought_chains"))
         remaining = [c for c in chains if c["id"] != chain_id]
@@ -446,7 +399,7 @@ class ApiHandlersMixin:
 
         ok, err = self._write_thought_chains(key, remaining)
         if not ok:
-            return {"ok": False, "error": f"删除失败: {err}"}
+            return {"ok": False, "error": t("error.deleteFailed", err)}
 
         logger.info(f"[{PLUGIN_NAME}] 已删除思维链 {chain_id}（配置文件 {key}）")
         return {"ok": True, "profile": key, "thought_chains": remaining}

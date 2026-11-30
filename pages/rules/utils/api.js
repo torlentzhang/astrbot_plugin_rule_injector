@@ -4,12 +4,8 @@ import { sections, state } from "./model.js";
 import { post } from "./bridge.js";
 import { renderList } from "../components/rule-list.js";
 import { closeDrawer, readDrawer, readExample } from "../components/rule-drawer.js";
-
-function status(text, kind) {
-  document.dispatchEvent(
-    new CustomEvent("ui:status", { detail: { text, kind } }),
-  );
-}
+import { status } from "./dom.js";
+import { t } from "./i18n.js";
 
 /** 抽屉里的「保存」。 */
 export async function saveItem(key) {
@@ -19,7 +15,7 @@ export async function saveItem(key) {
 
   const draft = readDrawer(key);
   if (sec.drawer.keyword && !draft.keyword) {
-    status("关键词不能为空", "err");
+    status(t("error.keywordRequired"), "err");
     return;
   }
 
@@ -30,24 +26,23 @@ export async function saveItem(key) {
   };
   if (draft.scope) payload.scope = draft.scope;
   if (draft.keyword) payload.keyword = draft.keyword;
-  // 后端单条保存会无条件覆盖 example_thought。抽屉已不编辑该字段，
-  // 必须从内存补回，否则保存任意一条思维链都会静默清空它的示例念头。
+  // 补回抽屉不编辑的示例念头，避免保存时被清空
   if (key === "thoughts") {
     payload.example_thought = sec.items[index].example_thought || "";
   }
 
   sec.drawer.done.disabled = true;
-  status("保存中…");
+  status(t("status.saving"));
   try {
     const data = await post(sec.api.save, payload);
     if (Array.isArray(data[sec.api.bulkKey])) {
       sec.items = data[sec.api.bulkKey];
     }
     renderList(key);
-    status("已保存", "ok");
+    status(t("status.saved"), "ok");
     closeDrawer(key);
   } catch (err) {
-    status("保存失败：" + (err && err.message ? err.message : String(err)), "err");
+    status(t("status.saveFailed", err && err.message ? err.message : String(err)), "err");
   } finally {
     sec.drawer.done.disabled = false;
   }
@@ -60,7 +55,7 @@ export async function deleteItem(key, confirmFn) {
   if (index < 0) return;
 
   const item = sec.items[index];
-  const ok = await confirmFn(`确认删除「${sec.rowName(item)}」吗？`);
+  const ok = await confirmFn(t("confirm.deleteItem", sec.rowName(item)));
   if (!ok) return;
 
   try {
@@ -68,9 +63,9 @@ export async function deleteItem(key, confirmFn) {
     if (Array.isArray(data[sec.api.bulkKey])) sec.items = data[sec.api.bulkKey];
     closeDrawer(key);
     renderList(key);
-    status("已删除", "ok");
+    status(t("status.deleted"), "ok");
   } catch (err) {
-    status("删除失败：" + (err && err.message ? err.message : String(err)), "err");
+    status(t("status.deleteFailed", err && err.message ? err.message : String(err)), "err");
   }
 }
 
@@ -97,19 +92,19 @@ export async function saveAll(key, btn = null) {
   if (key === "thoughts") body.thought_example = readExample();
 
   target.disabled = true;
-  status("保存中…");
+  status(t("status.saving"));
   try {
     const data = await post(sec.api.bulk, body);
     state.dirty = false;
     if (key === "thoughts") state.thoughtExample = body.thought_example;
     const count = typeof data.count === "number" ? data.count : payload.length;
-    status(`已保存（${count} 条）`, "ok");
+    status(t("status.savedCount", count), "ok");
     if (Array.isArray(data[sec.api.bulkKey])) {
       sec.items = data[sec.api.bulkKey];
       renderList(key);
     }
   } catch (err) {
-    status("保存失败：" + (err && err.message ? err.message : String(err)), "err");
+    status(t("status.saveFailed", err && err.message ? err.message : String(err)), "err");
   } finally {
     target.disabled = false;
   }

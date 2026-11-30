@@ -1,9 +1,7 @@
-/**
- * 入口：装配各模块、绑定事件、启动加载。
- * 具体逻辑分散在 components/ 与 utils/ 下，这里只做编排。
- */
+/** 入口：装配各模块、绑定事件、启动加载。 */
 
 import { bridge, get, getProfile } from "./utils/bridge.js";
+import { t, applyStaticI18n } from "./utils/i18n.js";
 import { sections, state } from "./utils/model.js";
 import { renderList } from "./components/rule-list.js";
 import {
@@ -36,7 +34,7 @@ document.addEventListener("ui:status", (e) => {
 
 document.addEventListener("list:dirty", () => {
   state.dirty = true;
-  setStatus("有未保存的更改", "");
+  setStatus(t("app.unsaved"));
 });
 
 /* ---------------------------------------------------------------- 装配 */
@@ -51,11 +49,11 @@ function bindSection(key) {
 
   d.content.addEventListener("input", () => syncChars(key));
   d.name.addEventListener("input", () => {
-    d.title.textContent = d.name.value.trim() || sec.drawerTitle;
+    d.title.textContent = d.name.value.trim() || sec.drawerTitle();
   });
 
   d.done.addEventListener("click", () => saveItem(key));
-  d.del.textContent = d.deleteLabel;
+  d.del.textContent = d.deleteLabel();
   d.del.addEventListener("click", () => deleteItem(key, askConfirm));
   d.close.addEventListener("click", () => closeDrawer(key));
   d.overlay.addEventListener("click", () => closeDrawer(key));
@@ -67,7 +65,6 @@ function bindSection(key) {
 
 Object.keys(sections).forEach(bindSection);
 
-// 示例场景跟着思维链那页的「保存」一起落盘
 Object.values(sections.thoughts.example).forEach((field) => {
   field.addEventListener("input", () => {
     document.dispatchEvent(new CustomEvent("list:dirty"));
@@ -87,7 +84,7 @@ initProfileSelector(load);
 /* ---------------------------------------------------------------- 启动 */
 
 async function load() {
-  setStatus("加载中…");
+  setStatus(t("app.loading"));
   try {
     const data = await get("config", { profile: getProfile() });
     if (data.limits) state.limits = { ...data.limits };
@@ -110,13 +107,14 @@ async function load() {
     renderExampleThoughts();
     setStatus("");
   } catch (err) {
-    setStatus("读取失败：" + (err && err.message ? err.message : String(err)), "err");
+    setStatus(t("app.loadFailed", err && err.message ? err.message : String(err)), "err");
   }
 }
 
 await bridge.ready();
+applyStaticI18n();
 if (await loadProfiles()) {
   await load();
 } else {
-  setStatus("没有可用配置文件", "err");
+  setStatus(t("app.noProfile"), "err");
 }

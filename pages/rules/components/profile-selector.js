@@ -3,12 +3,13 @@
 import { get, setProfile, getProfile } from "../utils/bridge.js";
 import { state } from "../utils/model.js";
 import { askConfirm } from "./confirm-dialog.js";
+import { t } from "../utils/i18n.js";
 
 const els = {
   profileSelect: document.getElementById("profile-select"),
 };
 
-/** 由入口注入重新加载配置的回调，避免与入口循环依赖。 */
+/** 由入口注入的重新加载回调。 */
 let loadFn = async () => {};
 
 /** 绑定下拉事件；load 为配置文件切换后重新加载配置的回调。 */
@@ -34,7 +35,7 @@ export async function loadProfiles() {
 
   if (!list.length) {
     const option = document.createElement("option");
-    option.textContent = "没有可用配置文件";
+    option.textContent = t("app.noProfile");
     option.disabled = true;
     els.profileSelect.appendChild(option);
     return false;
@@ -51,8 +52,8 @@ async function switchProfile(next) {
   if (next === getProfile()) return;
   if (state.dirty) {
     const ok = await askConfirm(
-      "切换配置文件会丢弃当前未保存的更改，确认切换吗？",
-      "切换",
+      t("confirm.switchProfile"),
+      t("confirm.switch"),
     );
     if (!ok) {
       els.profileSelect.value = getProfile();

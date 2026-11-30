@@ -1,0 +1,146 @@
+{
+  "metadata": {
+    "display_name": "规则注入器",
+    "short_desc": "按配置文件隔离规则与思维链，按场景注入 system prompt，带独立 Web 配置页",
+    "desc": "按 AstrBot 配置文件隔离规则：每个配置文件有独立的行为规则与思维链，会话绑定哪个配置文件就注入哪套规则。规则可按群聊/私聊区分、单独开关、自由排序，保存后无需重启。另提供自定义思维链：角色回复前先写内心活动，聊天窗口只显示正文，思考内容留在会话里供下一轮参考。附带独立 Web 配置页，顶部切换配置文件，列表 + 侧滑抽屉编辑。"
+  },
+  "views": {
+    "rules": {
+      "title": "规则配置"
+    }
+  },
+  "ui": {
+    "common": {
+      "save": "保存",
+      "cancel": "取消",
+      "close": "关闭",
+      "delete": "删除",
+      "name": "名称",
+      "contentLabel": "规则内容",
+      "scopeGroup": "仅群聊",
+      "scopePrivate": "仅私聊",
+      "scopeAll": "通用",
+      "sceneGroup": "群聊",
+      "scenePrivate": "私聊",
+      "counter": "{0} / {1} 条",
+      "chars": "{0} 字",
+      "emptyContent": "（内容为空）"
+    },
+    "app": {
+      "title": "规则注入器",
+      "profileLabel": "配置文件",
+      "profileAria": "选择配置文件",
+      "unsaved": "有未保存的更改",
+      "loading": "加载中…",
+      "loadFailed": "读取失败：{0}",
+      "noProfile": "没有可用配置文件"
+    },
+    "tabs": {
+      "rules": "规则配置",
+      "thoughts": "自定义思维链",
+      "examples": "示例与预览"
+    },
+    "actions": {
+      "addRule": "+ 新增规则",
+      "addThought": "+ 新增思维链"
+    },
+    "rule": {
+      "emptyHint": "还没有规则，点右上角「新增规则」开始。",
+      "drawerTitle": "编辑规则",
+      "deleteLabel": "删除这条规则",
+      "namePlaceholder": "给这条规则起个名字",
+      "scopeLabel": "生效范围",
+      "scopeAllOption": "通用（群聊 + 私聊）",
+      "contentPlaceholder": "规则正文，原样注入系统提示词",
+      "dragHint": "拖动调整顺序",
+      "unnamed": "未命名规则",
+      "defaultName": "规则{0}"
+    },
+    "thought": {
+      "emptyHint": "还没有思维链，点右上角「新增思维链」开始。",
+      "drawerTitle": "编辑思维链",
+      "deleteLabel": "删除这条思维链",
+      "namePlaceholder": "给这条思维链起个名字",
+      "keywordLabel": "关键词",
+      "keywordPlaceholder": "例如：思维链",
+      "contentPlaceholder": "告诉模型怎么用这个标记写内心话",
+      "keywordTag": "关键词 {0}",
+      "defaultKeyword": "思维链",
+      "unnamed": "未命名思维链"
+    },
+    "examples": {
+      "title": "示例场景",
+      "userLabel": "示例输入",
+      "userPlaceholder": "用户说的话，例如：没事叫叫你",
+      "userHint": "留空沿用内置示例「在吗」。",
+      "replyLabel": "示例回复",
+      "replyPlaceholder": "角色最终说的话，例如：你是有多闲。说吧，干嘛。",
+      "replyHint": "留空沿用内置示例「嗯？怎么了」。",
+      "thoughtsTitle": "各段示例念头",
+      "thoughtLabel": "示例念头",
+      "thoughtPlaceholder": "写一句 <{0}> 里的真实念头",
+      "noChains": "还没有启用的思维链，先在「自定义思维链」里添加。"
+    },
+    "preview": {
+      "open": "预览最终提示词",
+      "title": "提示词预览",
+      "sceneLabel": "场景",
+      "rulesBlock": "规则与输出格式",
+      "fewShot": "少样本示例",
+      "noFewShot": "（没有启用的思维链）",
+      "roleUser": "用户",
+      "roleAssistant": "助手",
+      "draft": "按当前草稿预览（未保存）",
+      "saved": "按已保存配置预览"
+    },
+    "status": {
+      "saving": "保存中…",
+      "saved": "已保存",
+      "savedCount": "已保存（{0} 条）",
+      "saveFailed": "保存失败：{0}",
+      "deleted": "已删除",
+      "deleteFailed": "删除失败：{0}",
+      "maxItems": "最多 {0} 条",
+      "previewing": "生成预览…",
+      "previewDone": "预览已生成",
+      "previewFailed": "预览失败：{0}"
+    },
+    "confirm": {
+      "deleteItem": "确认删除「{0}」吗？",
+      "switchProfile": "切换配置文件会丢弃当前未保存的更改，确认切换吗？",
+      "switch": "切换"
+    },
+    "error": {
+      "missingProfile": "缺少 profile 参数",
+      "bodyNotObject": "请求体必须是 JSON 对象",
+      "badScene": "scene 必须是 group 或 private",
+      "badDraft": "draft 必须是 JSON 对象",
+      "rulesNotArray": "rules 必须是数组",
+      "rulesMax": "规则最多 {0} 条",
+      "ruleBadFormat": "第 {0} 条规则格式不对",
+      "ruleContentNotString": "第 {0} 条规则内容必须是字符串",
+      "ruleContentTooLong": "第 {0} 条规则内容超过 {1} 字符",
+      "saveFailed": "保存失败: {0}",
+      "chainsNotArray": "thought_chains 必须是数组",
+      "chainsMax": "思维链最多 {0} 条",
+      "chainBadIndex": "第 {0} 条思维链{1}",
+      "reservedKeyword": "关键词不能用 think",
+      "duplicateKeyword": "关键词「{0}」重复",
+      "keywordExists": "关键词「{0}」已存在",
+      "badExample": "thought_example 必须是 JSON 对象",
+      "contentNotString": "content 必须是字符串",
+      "contentTooLong": "内容超过 {0} 字符",
+      "rulesMaxAlt": "最多 {0} 条规则",
+      "missingId": "缺少 id",
+      "deleteFailed": "删除失败: {0}",
+      "keywordRequired": "关键词不能为空",
+      "reason": {
+        "notObject": "格式不对",
+        "contentNotString": "内容必须是字符串",
+        "contentTooLong": "内容超过 {0} 字符",
+        "missingKeyword": "缺少关键词"
+      },
+      "requestRejected": "请求被拒绝"
+    }
+  }
+}

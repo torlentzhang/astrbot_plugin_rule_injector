@@ -1,5 +1,7 @@
 /** 列表渲染与拖动排序。 */
 
+import { t } from "../utils/i18n.js";
+
 import { sections, state, maxOf } from "../utils/model.js";
 import { preview } from "../utils/dom.js";
 
@@ -13,7 +15,7 @@ export function renderList(key) {
   if (items.length === 0) {
     const hint = document.createElement("p");
     hint.className = "empty-hint";
-    hint.textContent = sec.emptyHint;
+    hint.textContent = sec.emptyHint();
     sec.listEl.appendChild(hint);
   } else {
     items.forEach((item, index) => {
@@ -22,7 +24,7 @@ export function renderList(key) {
   }
 
   const max = maxOf(key);
-  sec.counterEl.textContent = `${items.length} / ${max} 条`;
+  sec.counterEl.textContent = t("common.counter", items.length, max);
   sec.addEl.disabled = items.length >= max;
 }
 
@@ -69,7 +71,7 @@ function buildRow(key, item, index) {
   grip.className = "row-grip";
   grip.textContent = "⋮⋮";
   grip.setAttribute("draggable", "true");
-  grip.title = "拖动调整顺序";
+  grip.title = t("rule.dragHint");
 
   row.append(grip, check, main, arrow);
   row.addEventListener("click", () => {

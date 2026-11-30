@@ -1,29 +1,5 @@
 # -*- coding: utf-8 -*-
-"""按 AstrBot 配置文件注入行为约束规则与思维链。
-
-每个配置文件（cmd_config.json 或 abconf_<uuid>.json）拥有独立的一套规则、
-思维链和示例场景，存于插件配置的 profiles 字典里，以配置文件文件名做 key。
-on_llm_request 阶段按当前会话绑定的配置文件取桶，注入对应规则；未绑定的会话
-走默认配置文件（cmd_config.json）。配置文件之间没有回退：某配置文件没配规则就不注入。
-
-规则数组结构：
-    [{"id": str, "name": str, "enabled": bool, "scope": "group|private|all", "content": str}]
-
-思维链存于 thought_chains 数组，每条自带关键词，关键词决定输出时的开标签：
-    [{"id": str, "name": str, "keyword": str, "enabled": bool, "content": str,
-      "example_thought": str}]
-输出格式要求每段用自闭合标签起头（<关键词/>），正文用 <回复/> 起头；发送前只把
-<回复/> 之后的内容发给用户，思考区保留在会话历史里，模型下一轮仍看得到自己想过什么。
-
-全局的 thought_example 存一问一答的示例场景（user / reply），与每段念头一起
-拼成少样本；user / reply 留空时回退到内置的「在吗 / 嗯？怎么了」。
-
-规则块与少样本由 _assemble 统一拼装；实际注入与 Web 预览共用它，预览按
-前端草稿渲染，不改动已保存配置。
-
-从旧版升级时，顶层 rules / thought_chains / thought_example 一次性迁移到
-当前实际在用的配置文件桶，迁移标记落盘后不再重复。
-"""
+"""按 AstrBot 配置文件注入行为约束规则与思维链，发送前剥离思考区。"""
 
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
@@ -43,7 +19,7 @@ from .core.strip import StripMixin
     PLUGIN_NAME,
     "local",
     "按配置文件注入行为约束规则与思维链",
-    "0.4.0",
+    "0.4.1",
 )
 class RuleInjectorPlugin(
     StoreMixin, PromptMixin, StripMixin, ApiHandlersMixin, Star
@@ -105,7 +81,6 @@ class RuleInjectorPlugin(
             ["POST"],
             "预览规则与少样本示例的拼装结果",
         )
-        self._migrate_legacy()
         logger.info(f"[{PLUGIN_NAME}] 已加载")
 
     # ---------------------------------------------------------------- 注入
