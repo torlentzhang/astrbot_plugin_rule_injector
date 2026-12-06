@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
 """规则块与少样本示例的统一拼装，注入与 Web 预览共用。"""
 
-from .constants import DEFAULT_EXAMPLE_REPLY, DEFAULT_EXAMPLE_USER
-
-
 class PromptMixin:
     """负责把配置快照拼成注入内容的 mixin。"""
 
@@ -75,25 +72,19 @@ class PromptMixin:
             blocks.append("\n".join(lines))
 
         block = "\n\n".join(blocks)
-        if not block:
-            # 无可注入内容时两部分都为空
-            return {"system_prompt_block": "", "contexts": []}
 
-        contexts: list[dict] = []
-        if chains:
-            example = snapshot.get("thought_example") or {}
-            lines = []
-            for chain in chains:
-                thought = chain["example_thought"].strip() or chain["content"].strip()
-                lines.append(f"<{chain['keyword']}/>{thought}")
-            lines.append(f"<回复/>{example.get('reply') or DEFAULT_EXAMPLE_REPLY}")
-            contexts = [
-                {
-                    "role": "user",
-                    "content": example.get("user") or DEFAULT_EXAMPLE_USER,
-                    "_no_save": True,
-                },
-                {"role": "assistant", "content": "\n".join(lines), "_no_save": True},
-            ]
+        example = snapshot.get("thought_example") or {}
+        lines = []
+        for chain in chains:
+            lines.append(f"<{chain['keyword']}/>{chain['example_thought'].strip()}")
+        lines.append(f"<回复/>{str(example.get('reply') or '').strip()}")
+        contexts = [
+            {
+                "role": "user",
+                "content": str(example.get("user") or "").strip(),
+                "_no_save": True,
+            },
+            {"role": "assistant", "content": "\n".join(lines), "_no_save": True},
+        ]
 
         return {"system_prompt_block": block, "contexts": contexts}

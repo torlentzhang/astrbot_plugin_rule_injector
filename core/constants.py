@@ -15,10 +15,6 @@ RESERVED_KEYWORDS = ("think", "thinking")
 
 DEFAULT_PROFILE_KEY = "cmd_config.json"
 
-# 用户没配置 thought_example 时的回退示例，与改前行为一致
-DEFAULT_EXAMPLE_USER = "在吗"
-DEFAULT_EXAMPLE_REPLY = "嗯？怎么了"
-
 # 新增思维链时预填的内容
 DEFAULT_THOUGHT_RULE = (
     "写得比说话长、可以写自己的反应、可以在心里复述他的话、可以没头没尾。"

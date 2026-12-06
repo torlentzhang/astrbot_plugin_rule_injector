@@ -94,13 +94,14 @@ class RuleInjectorPlugin(
         scene_key = self._scene_of(event)
         result = self._assemble(self._snapshot(profile_key), scene_key)
         block = result["system_prompt_block"]
-        if not block:
+        fewshot = result["contexts"]
+        if not block and not fewshot:
             return
 
-        base = (request.system_prompt or "").rstrip()
-        request.system_prompt = f"{base}\n\n{block}" if base else block
+        if block:
+            base = (request.system_prompt or "").rstrip()
+            request.system_prompt = f"{base}\n\n{block}" if base else block
 
-        fewshot = result["contexts"]
         if fewshot:
             contexts = request.contexts
             if isinstance(contexts, list):
