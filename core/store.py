@@ -81,8 +81,8 @@ class StoreMixin:
     def _profile_key_of(self, event: AstrMessageEvent) -> str:
         """按当前会话解析配置文件 key；注入与剥离共用这一处口径。"""
         umo = getattr(event, "unified_msg_origin", "") or ""
-        conf = self.context.get_config(umo or None)
-        return self._key_of_path(getattr(conf, "config_path", ""))
+        info = self.context.astrbot_config_mgr.get_conf_info(umo)
+        return self._key_of_path(info["path"])
 
     def _all_profiles(self) -> dict:
         raw = self.config.get("profiles")
