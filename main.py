@@ -105,7 +105,14 @@ class RuleInjectorPlugin(
         if fewshot:
             contexts = request.contexts
             if isinstance(contexts, list):
-                contexts.extend(fewshot)
+                offset = 0
+                while (
+                    offset < len(contexts)
+                    and isinstance(contexts[offset], dict)
+                    and contexts[offset].get("_no_save")
+                ):
+                    offset += 1
+                contexts[offset:offset] = fewshot
 
         scene = "群聊" if scene_key == "group" else "私聊"
         logger.info(

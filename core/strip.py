@@ -30,26 +30,25 @@ class StripMixin:
         if lone:
             return self._clean_body(text[lone.end() :]), "reply_only"
 
-        # 按配置顺序定位标签；自闭合 <kw/> 与旧开标签 <kw> 都认
-        hits: list[tuple[int, int]] = []
-        cursor = 0
-        for kw in keywords:
-            m = re.search(
-                rf"<\s*{re.escape(kw)}\s*/?\s*>", text[cursor:], re.IGNORECASE
-            )
-            if m is None:
-                return text, None
-            hits.append((cursor + m.start(), cursor + m.end()))
-            cursor += m.end()
-        if text[: hits[0][0]].strip():
+        # 扫描全部标签，允许漏写部分标签或打乱顺序；长词优先避免子串误匹配
+        ordered = sorted(set(keywords), key=len, reverse=True)
+        pattern = re.compile(
+            r"<\s*(?:" + "|".join(re.escape(k) for k in ordered) + r")\s*/?\s*>",
+            re.IGNORECASE,
+        )
+        tags = list(pattern.finditer(text))
+        if not tags:
+            return text, None
+        first = tags[0]
+        if text[: first.start()].strip():
             return text, None
 
-        tail = text[hits[-1][1] :]
+        tail = text[tags[-1].end() :]
 
-        # 主路径：<回复/> 自闭合标记之后就是正文，兼容写成 <回复> 的情况
-        reply = re.search(r"<\s*回复\s*/?\s*>", tail, re.IGNORECASE)
+        # 主路径：<回复/> 之后就是正文；从最靠前的标签后找，容忍漏写中间标签
+        reply = re.search(r"<\s*回复\s*/?\s*>", text[first.end() :], re.IGNORECASE)
         if reply:
-            return self._clean_body(tail[reply.end() :]), "reply"
+            return self._clean_body(text[first.end() + reply.end() :]), "reply"
 
         # 兼容上一版：最后一个标签之后的「回复：」是正文起点
         marker = re.search(r"(?m)^\s*回复\s*[：:]\s*", tail) or re.search(
