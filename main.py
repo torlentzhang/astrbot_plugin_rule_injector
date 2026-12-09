@@ -19,7 +19,7 @@ from .core.strip import StripMixin
     PLUGIN_NAME,
     "local",
     "按配置文件注入行为约束规则与思维链",
-    "0.4.3",
+    "0.4.4",
 )
 class RuleInjectorPlugin(
     StoreMixin, PromptMixin, StripMixin, ApiHandlersMixin, Star
