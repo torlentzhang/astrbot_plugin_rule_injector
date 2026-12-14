@@ -38,36 +38,21 @@ class PromptMixin:
                 blocks.append("# 行为规则")
                 blocks.extend(rule["content"].strip() for rule in rules)
 
-            # 按启用的思维链动态生成写作要求与最终格式，数量随配置变化
+            # 写死的部分只规定结构，各段具体怎么写交给思维链内容
             lines = [
                 "# 输出格式",
                 "",
-                "每次回复前，按顺序完成下列每一段思考，再输出正文。",
-                "这些思考段是递进关系，不是可选项：后一段必须建立在前一段的结论之上；",
-                "若各段结论有冲突，只在最后一段消化冲突，并只保留一个最终决定。",
-                "你的回复必须是最后一段思考结论的自然表达，不得与之相矛盾。",
+                "每次回复都按下面的结构输出，各段都要写，顺序不变：",
                 "",
-                "各段写作要求：",
             ]
             for chain in chains:
-                lines.append(f"- {chain['keyword']}：{chain['content'].strip()}")
-            lines.extend(
-                [
-                    "",
-                    "最终格式（每段用一个自闭合标签起头，标签后直接写内容；不要写任何闭标签）：",
-                ]
-            )
+                lines.append(f"<{chain['keyword']}/>…")
+            lines.extend(["<回复/>…", "", "各段写什么："])
             for chain in chains:
-                kw = chain["keyword"]
-                lines.append(f"<{kw}/>（写下这一段的思考）")
-            lines.extend(
-                [
-                    "<回复/>你要发给用户的话",
-                    "",
-                    "【硬约束】",
-                    "1. <回复/> 只写一次，且只在所有思考段写完后出现，它之后的内容才是正文。",
-                    "2. 正文只表达最后一段定下的决定，不得引入与任一思考段矛盾的新立场。",
-                ]
+                lines.append(f"- <{chain['keyword']}/>：{chain['content'].strip()}")
+            lines.append("")
+            lines.append(
+                "只有 <回复/> 后面的话会发送给对方。它只出现一次，放在所有思考段之后。"
             )
             blocks.append("\n".join(lines))
 
